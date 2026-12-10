@@ -53,12 +53,13 @@ Connection settings can be overridden with the `DB_URL`, `DB_USERNAME` and `DB_P
 
 ### With Spoonacular
 
-Get a free API key at https://spoonacular.com/food-api, then run:
+Get a free API key at https://spoonacular.com/food-api, then copy `.env.example` to `.env` and add the key:
 
-```bash
-export SPOONACULAR_API_KEY=your_key_here
-mvn spring-boot:run
 ```
+SPOONACULAR_API_KEY=your_key_here
+```
+
+`.env` is git-ignored, so the key never reaches GitHub. (Setting `SPOONACULAR_API_KEY` as an environment variable works too.) If the API is unreachable or the quota runs out, search falls back to local results.
 
 Without a key, the app searches only its own database.
 
