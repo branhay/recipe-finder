@@ -1,0 +1,26 @@
+<!DOCTYPE html>
+<html lang="en" xmlns:th="http://www.thymeleaf.org">
+<head th:replace="~{fragments/layout :: head('Something went wrong')}"></head>
+<body>
+<header th:replace="~{fragments/layout :: navbar}"></header>
+
+<main class="container narrow">
+    <section class="empty">
+        <p class="empty-icon" aria-hidden="true" th:text="${status == 404} ? '🔍' : (${status == 403} ? '🔒' : '🔥')">🔥</p>
+        <h1 th:switch="${status}">
+            <span th:case="404">Page not found</span>
+            <span th:case="403">You can't do that</span>
+            <span th:case="*">Something went wrong</span>
+        </h1>
+        <p th:switch="${status}">
+            <span th:case="404">That recipe or page doesn't exist, or it was deleted.</span>
+            <span th:case="403">You can only edit or delete recipes you contributed.</span>
+            <span th:case="*">Please try again in a moment.</span>
+        </p>
+        <a class="btn btn-primary" th:href="@{/}">Back to search</a>
+    </section>
+</main>
+
+<footer th:replace="~{fragments/layout :: footer}"></footer>
+</body>
+</html>

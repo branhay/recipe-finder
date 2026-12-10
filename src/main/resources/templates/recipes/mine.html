@@ -1,0 +1,29 @@
+<!DOCTYPE html>
+<html lang="en" xmlns:th="http://www.thymeleaf.org">
+<head th:replace="~{fragments/layout :: head('My recipes')}"></head>
+<body>
+<header th:replace="~{fragments/layout :: navbar}"></header>
+<div th:replace="~{fragments/layout :: flash}"></div>
+
+<main class="container">
+    <div class="page-header">
+        <h1>My recipes</h1>
+        <a class="btn btn-primary" th:href="@{/recipes/new}">+ Add recipe</a>
+    </div>
+
+    <section th:if="${#lists.isEmpty(recipes)}" class="empty">
+        <p class="empty-icon" aria-hidden="true">📝</p>
+        <h2>You haven't shared any recipes yet</h2>
+        <p>Recipes you add appear in everyone's ingredient searches.</p>
+    </section>
+
+    <div class="grid" th:unless="${#lists.isEmpty(recipes)}">
+        <th:block th:each="r : ${recipes}">
+            <article th:replace="~{fragments/layout :: recipeCard(${r})}"></article>
+        </th:block>
+    </div>
+</main>
+
+<footer th:replace="~{fragments/layout :: footer}"></footer>
+</body>
+</html>

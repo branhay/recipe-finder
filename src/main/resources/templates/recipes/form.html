@@ -1,0 +1,114 @@
+<!DOCTYPE html>
+<html lang="en" xmlns:th="http://www.thymeleaf.org">
+<head th:replace="~{fragments/layout :: head(${editing} ? 'Edit recipe' : 'Add a recipe')}"></head>
+<body>
+<header th:replace="~{fragments/layout :: navbar}"></header>
+<div th:replace="~{fragments/layout :: flash}"></div>
+
+<main class="container narrow">
+    <h1 th:text="${editing} ? 'Edit recipe' : 'Share a recipe'">Share a recipe</h1>
+    <p class="muted" th:unless="${editing}">Contributed recipes show up in everyone's ingredient searches.</p>
+
+    <form th:object="${form}" method="post" class="card form" novalidate
+          th:action="${editing} ? @{/recipes/{id}/edit(id=${recipeId})} : @{/recipes/new}">
+
+        <div class="alert alert-error" th:if="${#fields.hasErrors('*')}">Please fix the highlighted fields.</div>
+
+        <div class="field">
+            <label for="title">Title</label>
+            <input type="text" th:field="*{title}" maxlength="150" required th:errorclass="invalid">
+            <p class="error" th:if="${#fields.hasErrors('title')}" th:errors="*{title}"></p>
+        </div>
+
+        <div class="field">
+            <label for="description">Short description <span class="muted">(optional)</span></label>
+            <textarea th:field="*{description}" rows="2" maxlength="500" th:errorclass="invalid"></textarea>
+            <p class="error" th:if="${#fields.hasErrors('description')}" th:errors="*{description}"></p>
+        </div>
+
+        <div class="field-row">
+            <div class="field">
+                <label for="category">Meal</label>
+                <select th:field="*{category}" th:errorclass="invalid">
+                    <option value="">Choose…</option>
+                    <option th:each="c : ${categories}" th:value="${c}" th:text="${c.label}">Breakfast</option>
+                </select>
+                <p class="error" th:if="${#fields.hasErrors('category')}" th:errors="*{category}"></p>
+            </div>
+            <div class="field">
+                <label for="prepMinutes">Time (min)</label>
+                <input type="number" th:field="*{prepMinutes}" min="1" max="1440" th:errorclass="invalid">
+                <p class="error" th:if="${#fields.hasErrors('prepMinutes')}" th:errors="*{prepMinutes}"></p>
+            </div>
+            <div class="field">
+                <label for="servings">Servings</label>
+                <input type="number" th:field="*{servings}" min="1" max="50" th:errorclass="invalid">
+                <p class="error" th:if="${#fields.hasErrors('servings')}" th:errors="*{servings}"></p>
+            </div>
+        </div>
+
+        <fieldset class="field">
+            <legend>Ingredients</legend>
+            <p class="muted small">One ingredient per row. Suggestions appear as you type.</p>
+            <div class="ingredient-rows" data-ingredient-rows>
+                <div class="ingredient-row" th:each="name, it : *{ingredientNames}">
+                    <input type="text" name="quantities" placeholder="Qty (e.g. 2 cups)" maxlength="60"
+                           th:value="${it.index lt #lists.size(form.quantities)} ? ${form.quantities[it.index]} : ''"
+                           aria-label="Quantity">
+                    <input type="text" name="ingredientNames" placeholder="Ingredient" maxlength="80"
+                           th:value="${name}" list="ingredient-options" data-row-ingredient aria-label="Ingredient">
+                    <button type="button" class="icon-button" data-remove-row aria-label="Remove row">✕</button>
+                </div>
+            </div>
+            <datalist id="ingredient-options"></datalist>
+            <button type="button" class="btn btn-small" data-add-row>+ Add ingredient</button>
+            <p class="error" th:if="${#fields.hasErrors('ingredientNames')}" th:errors="*{ingredientNames}"></p>
+        </fieldset>
+
+        <div class="field">
+            <label for="instructions">Instructions</label>
+            <textarea th:field="*{instructions}" rows="8" maxlength="10000" required
+                      placeholder="1. Chop the onion…&#10;2. Heat the oil…" th:errorclass="invalid"></textarea>
+            <p class="error" th:if="${#fields.hasErrors('instructions')}" th:errors="*{instructions}"></p>
+        </div>
+
+        <div class="field">
+            <label for="imageUrl">Image URL <span class="muted">(optional)</span></label>
+            <input type="url" th:field="*{imageUrl}" placeholder="https://…" th:errorclass="invalid">
+            <p class="error" th:if="${#fields.hasErrors('imageUrl')}" th:errors="*{imageUrl}"></p>
+        </div>
+
+        <fieldset class="field">
+            <legend>Nutrition per serving <span class="muted">(optional)</span></legend>
+            <div class="field-row">
+                <div class="field">
+                    <label for="calories">Calories (kcal)</label>
+                    <input type="number" th:field="*{calories}" min="0" max="5000" th:errorclass="invalid">
+                </div>
+                <div class="field">
+                    <label for="proteinGrams">Protein (g)</label>
+                    <input type="number" th:field="*{proteinGrams}" min="0" step="0.1" th:errorclass="invalid">
+                </div>
+                <div class="field">
+                    <label for="carbsGrams">Carbs (g)</label>
+                    <input type="number" th:field="*{carbsGrams}" min="0" step="0.1" th:errorclass="invalid">
+                </div>
+                <div class="field">
+                    <label for="fatGrams">Fat (g)</label>
+                    <input type="number" th:field="*{fatGrams}" min="0" step="0.1" th:errorclass="invalid">
+                </div>
+            </div>
+            <p class="error" th:if="${#fields.hasErrors('calories') or #fields.hasErrors('proteinGrams') or #fields.hasErrors('carbsGrams') or #fields.hasErrors('fatGrams')}">
+                Nutrition values must be positive numbers in a realistic range.</p>
+        </fieldset>
+
+        <div class="form-actions">
+            <button type="submit" class="btn btn-primary" th:text="${editing} ? 'Save changes' : 'Publish recipe'">Publish recipe</button>
+            <a th:href="${editing} ? @{/recipes/{id}(id=${recipeId})} : @{/}" class="btn">Cancel</a>
+        </div>
+    </form>
+</main>
+
+<footer th:replace="~{fragments/layout :: footer}"></footer>
+</body>
+</html>

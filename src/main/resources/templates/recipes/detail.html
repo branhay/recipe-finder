@@ -1,0 +1,98 @@
+<!DOCTYPE html>
+<html lang="en" xmlns:th="http://www.thymeleaf.org">
+<head th:replace="~{fragments/layout :: head(${recipe.title})}"></head>
+<body>
+<header th:replace="~{fragments/layout :: navbar}"></header>
+<div th:replace="~{fragments/layout :: flash}"></div>
+
+<main class="container recipe-page">
+    <a href="javascript:history.back()" class="back-link">← Back</a>
+
+    <div class="recipe-hero">
+        <div class="recipe-hero-img" th:classappend="${recipe.imageUrl == null} ? 'placeholder'">
+            <img th:if="${recipe.imageUrl}" th:src="${recipe.imageUrl}" th:alt="${recipe.title}">
+            <span th:unless="${recipe.imageUrl}" aria-hidden="true"
+                  th:text="${recipe.category.name() == 'BREAKFAST'} ? '🥞' : (${recipe.category.name() == 'LUNCH'} ? '🥗' : '🍲')">🍲</span>
+        </div>
+        <div class="recipe-hero-text">
+            <span class="tag" th:text="${recipe.category.label}">Dinner</span>
+            <h1 th:text="${recipe.title}">Recipe title</h1>
+            <p class="lead" th:if="${recipe.description}" th:text="${recipe.description}">Description</p>
+            <ul class="facts">
+                <li th:if="${recipe.prepMinutes}"><strong th:text="${recipe.prepMinutes}">20</strong> min</li>
+                <li th:if="${recipe.servings}"><strong th:text="${recipe.servings}">2</strong>
+                    <span th:text="${recipe.servings == 1} ? 'serving' : 'servings'">servings</span></li>
+                <li><strong th:text="${#lists.size(recipe.ingredients)}">8</strong> ingredients</li>
+            </ul>
+            <p class="muted small">
+                <span th:if="${recipe.author}">Contributed by <strong th:text="${recipe.author.username}">user</strong></span>
+                <span th:if="${recipe.source.name() == 'SPOONACULAR'}">Imported from
+                    <a th:href="'https://spoonacular.com/recipes/-' + ${recipe.externalId}" target="_blank" rel="noopener">Spoonacular</a></span>
+            </p>
+            <div class="actions" th:if="${canEdit}">
+                <a class="btn" th:href="@{/recipes/{id}/edit(id=${recipe.id})}">Edit</a>
+                <form th:action="@{/recipes/{id}/delete(id=${recipe.id})}" method="post" class="inline-form"
+                      data-confirm="Delete this recipe? This can't be undone.">
+                    <button type="submit" class="btn btn-danger">Delete</button>
+                </form>
+            </div>
+        </div>
+    </div>
+
+    <div class="recipe-body">
+        <section class="card ingredients-card">
+            <h2>Ingredients</h2>
+            <p class="muted small" th:if="${!#lists.isEmpty(have)}">
+                <span class="chip chip-have">✓</span> you have it ·
+                <span class="chip chip-staple">pantry</span> staple
+            </p>
+            <ul class="ingredient-list">
+                <li th:each="ri : ${recipe.ingredients}"
+                    th:classappend="${#lists.contains(have, ri.ingredient.name)} ? 'have' : (${!#lists.isEmpty(have) and #sets.contains(staples, ri.ingredient.name)} ? 'staple')">
+                    <span class="qty" th:text="${ri.quantity}">1 cup</span>
+                    <span class="name" th:text="${ri.ingredient.name}">rice</span>
+                </li>
+            </ul>
+        </section>
+
+        <section class="card instructions-card">
+            <h2>Instructions</h2>
+            <div class="instructions" th:text="${recipe.instructions}">Steps</div>
+        </section>
+
+        <section class="card nutrition-card" th:if="${recipe.nutrition != null and recipe.nutrition.present}">
+            <h2>Nutrition <span class="muted small">per serving (approx.)</span></h2>
+            <div class="calories" th:if="${recipe.nutrition.calories}">
+                <strong th:text="${recipe.nutrition.calories}">300</strong> kcal
+            </div>
+            <dl class="macros">
+                <div th:if="${recipe.nutrition.proteinGrams}" class="macro protein">
+                    <dt>Protein</dt><dd th:text="${#numbers.formatDecimal(recipe.nutrition.proteinGrams, 1, 1)} + ' g'">10 g</dd>
+                </div>
+                <div th:if="${recipe.nutrition.carbsGrams}" class="macro carbs">
+                    <dt>Carbs</dt><dd th:text="${#numbers.formatDecimal(recipe.nutrition.carbsGrams, 1, 1)} + ' g'">30 g</dd>
+                </div>
+                <div th:if="${recipe.nutrition.fatGrams}" class="macro fat">
+                    <dt>Fat</dt><dd th:text="${#numbers.formatDecimal(recipe.nutrition.fatGrams, 1, 1)} + ' g'">8 g</dd>
+                </div>
+            </dl>
+            <!-- Share of calories from each macro: protein & carbs 4 kcal/g, fat 9 kcal/g -->
+            <div class="macro-bar"
+                 th:if="${recipe.nutrition.proteinGrams != null and recipe.nutrition.carbsGrams != null and recipe.nutrition.fatGrams != null}"
+                 th:with="p=${recipe.nutrition.proteinGrams * 4}, c=${recipe.nutrition.carbsGrams * 4},
+                          f=${recipe.nutrition.fatGrams * 9}, t=${p + c + f}">
+                <th:block th:if="${t > 0}">
+                    <span class="seg protein" th:style="'width:' + ${p * 100 / t} + '%'" th:title="'Protein ' + ${#numbers.formatDecimal(p * 100 / t, 1, 0)} + '%'"></span>
+                    <span class="seg carbs" th:style="'width:' + ${c * 100 / t} + '%'" th:title="'Carbs ' + ${#numbers.formatDecimal(c * 100 / t, 1, 0)} + '%'"></span>
+                    <span class="seg fat" th:style="'width:' + ${f * 100 / t} + '%'" th:title="'Fat ' + ${#numbers.formatDecimal(f * 100 / t, 1, 0)} + '%'"></span>
+                </th:block>
+            </div>
+            <p class="muted small" th:if="${recipe.nutrition.proteinGrams != null and recipe.nutrition.carbsGrams != null and recipe.nutrition.fatGrams != null}">
+                Share of calories from protein, carbs and fat.</p>
+        </section>
+    </div>
+</main>
+
+<footer th:replace="~{fragments/layout :: footer}"></footer>
+</body>
+</html>

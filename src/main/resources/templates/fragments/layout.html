@@ -1,0 +1,108 @@
+<!DOCTYPE html>
+<html lang="en" xmlns:th="http://www.thymeleaf.org"
+      xmlns:sec="http://www.thymeleaf.org/extras/spring-security">
+<head th:fragment="head(title)">
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1">
+    <title th:text="${title} + ' · Recipe Finder'">Recipe Finder</title>
+    <link rel="icon" href="data:image/svg+xml,<svg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 100 100'><text y='.9em' font-size='90'>🍳</text></svg>">
+    <link rel="stylesheet" th:href="@{/css/style.css}">
+    <script th:src="@{/js/app.js}" defer></script>
+</head>
+<body>
+
+<header th:fragment="navbar" class="navbar">
+    <div class="container nav-inner">
+        <a class="brand" th:href="@{/}"><span aria-hidden="true">🍳</span> Recipe Finder</a>
+        <button class="nav-toggle" type="button" aria-label="Menu" aria-expanded="false" data-nav-toggle>☰</button>
+        <nav class="nav-links" data-nav>
+            <a th:href="@{/}">Search</a>
+            <th:block sec:authorize="isAuthenticated()">
+                <a th:href="@{/recipes/new}">Add recipe</a>
+                <a th:href="@{/my-recipes}">My recipes</a>
+                <a th:href="@{/history}">History</a>
+                <form th:action="@{/logout}" method="post" class="inline-form">
+                    <button type="submit" class="link-button">
+                        Log out (<span sec:authentication="name">user</span>)
+                    </button>
+                </form>
+            </th:block>
+            <th:block sec:authorize="!isAuthenticated()">
+                <a th:href="@{/login}">Log in</a>
+                <a th:href="@{/register}" class="btn btn-small">Sign up</a>
+            </th:block>
+        </nav>
+    </div>
+</header>
+
+<div th:fragment="flash" class="container">
+    <div th:if="${message}" class="alert alert-success" role="status" th:text="${message}">Saved</div>
+    <div th:if="${error}" class="alert alert-error" role="alert" th:text="${error}">Error</div>
+</div>
+
+<!-- Search box with ingredient chips, autocomplete and "goes well with" suggestions -->
+<form th:fragment="searchForm(query, selectedCategory, showStaples)"
+      th:action="@{/search}" method="get" class="search-form" data-search-form>
+    <label for="ingredient-input" class="sr-only">Ingredients you have</label>
+    <div class="chip-input" data-chip-input>
+        <div class="chips" data-chips></div>
+        <input id="ingredient-input" type="text" name="ingredients" autocomplete="off"
+               th:value="${query}"
+               placeholder="Type an ingredient and press Enter, e.g. egg, tomato, onion"
+               data-ingredient-input>
+        <ul class="autocomplete" role="listbox" data-autocomplete hidden></ul>
+    </div>
+    <div class="search-options">
+        <div class="category-filter" role="radiogroup" aria-label="Meal category">
+            <label class="pill">
+                <input type="radio" name="category" value="" th:checked="${selectedCategory == null}">
+                <span>Any meal</span>
+            </label>
+            <label class="pill" th:each="c : ${categories}">
+                <input type="radio" name="category" th:value="${c.name()}" th:checked="${selectedCategory == c}">
+                <span th:text="${c.label}">Breakfast</span>
+            </label>
+        </div>
+        <label class="checkbox">
+            <input type="checkbox" name="showStaples" value="true" th:checked="${showStaples}">
+            List pantry staples (salt, oil, water, sugar) as missing
+        </label>
+        <button type="submit" class="btn btn-primary">Find recipes</button>
+    </div>
+    <div class="suggestions" data-suggestions hidden>
+        <span class="muted">Goes well with:</span>
+        <span data-suggestion-list></span>
+    </div>
+</form>
+
+<footer th:fragment="footer" class="footer">
+    <div class="container">
+        <p>Recipe Finder · Spring Boot + Thymeleaf
+            <span th:if="${spoonacularEnabled}"> · Online recipes powered by
+                <a href="https://spoonacular.com/food-api" target="_blank" rel="noopener">Spoonacular</a></span>
+        </p>
+    </div>
+</footer>
+
+<!-- Reusable recipe card -->
+<article th:fragment="recipeCard(recipe)" class="card recipe-card">
+    <a th:href="@{/recipes/{id}(id=${recipe.id})}" class="card-link">
+        <div class="card-img" th:classappend="${recipe.imageUrl == null} ? 'placeholder'">
+            <img th:if="${recipe.imageUrl != null}" th:src="${recipe.imageUrl}" alt="" loading="lazy">
+            <span th:if="${recipe.imageUrl == null}" aria-hidden="true"
+                  th:text="${recipe.category.name() == 'BREAKFAST'} ? '🥞' : (${recipe.category.name() == 'LUNCH'} ? '🥗' : '🍲')">🍲</span>
+        </div>
+        <div class="card-body">
+            <span class="tag" th:text="${recipe.category.label}">Dinner</span>
+            <h3 th:text="${recipe.title}">Title</h3>
+            <p class="meta">
+                <span th:if="${recipe.prepMinutes}" th:text="${recipe.prepMinutes} + ' min'">20 min</span>
+                <span th:if="${recipe.nutrition != null and recipe.nutrition.calories != null}"
+                      th:text="${recipe.nutrition.calories} + ' kcal'">300 kcal</span>
+            </p>
+        </div>
+    </a>
+</article>
+
+</body>
+</html>

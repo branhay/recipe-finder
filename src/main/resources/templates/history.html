@@ -1,0 +1,42 @@
+<!DOCTYPE html>
+<html lang="en" xmlns:th="http://www.thymeleaf.org">
+<head th:replace="~{fragments/layout :: head('Search history')}"></head>
+<body>
+<header th:replace="~{fragments/layout :: navbar}"></header>
+<div th:replace="~{fragments/layout :: flash}"></div>
+
+<main class="container narrow">
+    <div class="page-header">
+        <h1>Search history</h1>
+        <form th:if="${!#lists.isEmpty(entries)}" th:action="@{/history/clear}" method="post"
+              class="inline-form" data-confirm="Clear your whole search history?">
+            <button type="submit" class="btn btn-danger btn-small">Clear all</button>
+        </form>
+    </div>
+
+    <section th:if="${#lists.isEmpty(entries)}" class="empty">
+        <p class="empty-icon" aria-hidden="true">🕘</p>
+        <h2>No searches yet</h2>
+        <p><a th:href="@{/}">Search by ingredient</a> and your searches will show up here.</p>
+    </section>
+
+    <ul class="history-list" th:unless="${#lists.isEmpty(entries)}">
+        <li class="card history-item" th:each="h : ${entries}">
+            <a th:href="@{/search(ingredients=${h.ingredients}, category=${h.category})}" class="history-main">
+                <span class="history-ingredients" th:text="${h.ingredients}">egg, tomato</span>
+                <span class="meta">
+                    <span class="tag" th:text="${h.category != null} ? ${h.category.label} : 'Any meal'">Any meal</span>
+                    <span th:text="${h.resultCount} + (${h.resultCount == 1} ? ' result' : ' results')">5 results</span>
+                    <span th:text="${#temporals.format(h.searchedAt, 'd MMM yyyy, h:mm a')}">date</span>
+                </span>
+            </a>
+            <form th:action="@{/history/{id}/delete(id=${h.id})}" method="post" class="inline-form">
+                <button type="submit" class="icon-button" aria-label="Remove from history">✕</button>
+            </form>
+        </li>
+    </ul>
+</main>
+
+<footer th:replace="~{fragments/layout :: footer}"></footer>
+</body>
+</html>

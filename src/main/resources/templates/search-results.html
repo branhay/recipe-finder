@@ -1,0 +1,110 @@
+<!DOCTYPE html>
+<html lang="en" xmlns:th="http://www.thymeleaf.org"
+      xmlns:sec="http://www.thymeleaf.org/extras/spring-security">
+<head th:replace="~{fragments/layout :: head('Results')}"></head>
+<body>
+<header th:replace="~{fragments/layout :: navbar}"></header>
+<div th:replace="~{fragments/layout :: flash}"></div>
+
+<main class="container">
+    <section class="search-again">
+        <form th:replace="~{fragments/layout :: searchForm(${query}, ${selectedCategory}, ${showStaples})}"></form>
+    </section>
+
+    <div class="results-header">
+        <h1>
+            <span th:text="${results.totalCount()}">0</span>
+            <span th:text="${results.totalCount() == 1} ? 'recipe' : 'recipes'">recipes</span>
+            <span th:if="${selectedCategory}" th:text="'for ' + ${#strings.toLowerCase(selectedCategory.label)}"></span>
+        </h1>
+        <p class="muted">
+            Using: <span th:each="name, it : ${results.ingredients}"><strong th:text="${name}">egg</strong><span th:unless="${it.last}">, </span></span>
+        </p>
+        <p class="muted small" sec:authorize="!isAuthenticated()">
+            <a th:href="@{/login}">Log in</a> to save your search history.
+        </p>
+    </div>
+
+    <div th:if="${results.externalError}" class="alert alert-warning" th:text="${results.externalError}"></div>
+
+    <div th:if="${!#lists.isEmpty(pairsWellWith)}" class="pairs">
+        <span class="muted">Add one of these to unlock more recipes:</span>
+        <a class="chip chip-add" th:each="s : ${pairsWellWith}"
+           th:href="@{/search(ingredients=${query + ', ' + s}, category=${selectedCategory}, showStaples=${showStaples})}"
+           th:text="'+ ' + ${s}">+ onion</a>
+    </div>
+
+    <section th:if="${results.totalCount() == 0}" class="empty">
+        <p class="empty-icon" aria-hidden="true">🥄</p>
+        <h2>No recipes use those ingredients yet</h2>
+        <p>Try fewer or more common ingredients, remove the meal filter, or
+            <a th:href="@{/recipes/new}">add a recipe of your own</a>.</p>
+    </section>
+
+    <section th:if="${!#lists.isEmpty(results.local)}">
+        <div class="result-list">
+            <article class="card result" th:each="m : ${results.local}">
+                <a class="result-img" th:href="@{/recipes/{id}(id=${m.recipe.id}, have=${#strings.listJoin(m.matched, ',')})}"
+                   th:classappend="${m.recipe.imageUrl == null} ? 'placeholder'">
+                    <img th:if="${m.recipe.imageUrl}" th:src="${m.recipe.imageUrl}" alt="" loading="lazy">
+                    <span th:unless="${m.recipe.imageUrl}" aria-hidden="true"
+                          th:text="${m.recipe.category.name() == 'BREAKFAST'} ? '🥞' : (${m.recipe.category.name() == 'LUNCH'} ? '🥗' : '🍲')">🍲</span>
+                </a>
+                <div class="result-body">
+                    <div class="result-top">
+                        <h2><a th:href="@{/recipes/{id}(id=${m.recipe.id}, have=${#strings.listJoin(m.matched, ',')})}"
+                               th:text="${m.recipe.title}">Recipe</a></h2>
+                        <span class="match" th:classappend="${m.missing.isEmpty()} ? 'match-full'"
+                              th:text="${m.missing.isEmpty()} ? 'You have everything' : ${m.matchPercent()} + '% match'">80% match</span>
+                    </div>
+                    <p class="meta">
+                        <span class="tag" th:text="${m.recipe.category.label}">Dinner</span>
+                        <span th:if="${m.recipe.prepMinutes}" th:text="${m.recipe.prepMinutes} + ' min'">20 min</span>
+                        <span th:if="${m.recipe.nutrition != null and m.recipe.nutrition.calories != null}"
+                              th:text="${m.recipe.nutrition.calories} + ' kcal / serving'"></span>
+                    </p>
+                    <div class="meter" role="img" th:attr="aria-label=${m.matchPercent()} + ' percent of ingredients available'">
+                        <div class="meter-fill" th:style="'width:' + ${m.matchPercent()} + '%'"></div>
+                    </div>
+                    <p class="have">
+                        <span class="label">You have:</span>
+                        <span class="chip chip-have" th:each="i : ${m.matched}" th:text="${i}">egg</span>
+                    </p>
+                    <p class="need" th:unless="${m.missing.isEmpty()}">
+                        <span class="label">You need:</span>
+                        <span class="chip chip-need" th:each="i : ${m.missing}" th:text="${i}">milk</span>
+                    </p>
+                </div>
+            </article>
+        </div>
+    </section>
+
+    <section th:if="${!#lists.isEmpty(results.external)}" class="external">
+        <h2>More from the web <span class="muted small">via Spoonacular</span></h2>
+        <div class="result-list">
+            <article class="card result" th:each="x : ${results.external}">
+                <a class="result-img" th:href="@{/recipes/external/{id}(id=${x.id}, category=${selectedCategory}, have=${query})}"
+                   th:classappend="${x.imageUrl == null} ? 'placeholder'">
+                    <img th:if="${x.imageUrl}" th:src="${x.imageUrl}" alt="" loading="lazy">
+                    <span th:unless="${x.imageUrl}" aria-hidden="true">🍽️</span>
+                </a>
+                <div class="result-body">
+                    <div class="result-top">
+                        <h2><a th:href="@{/recipes/external/{id}(id=${x.id}, category=${selectedCategory}, have=${query})}"
+                               th:text="${x.title}">Recipe</a></h2>
+                        <span class="match" th:classappend="${x.missedCount == 0} ? 'match-full'"
+                              th:text="${x.missedCount == 0} ? 'You have everything' : 'Uses ' + ${x.usedCount} + ' of yours'"></span>
+                    </div>
+                    <p class="need" th:unless="${#lists.isEmpty(x.missed)}">
+                        <span class="label">You need:</span>
+                        <span class="chip chip-need" th:each="i : ${x.missed}" th:text="${i}">milk</span>
+                    </p>
+                </div>
+            </article>
+        </div>
+    </section>
+</main>
+
+<footer th:replace="~{fragments/layout :: footer}"></footer>
+</body>
+</html>

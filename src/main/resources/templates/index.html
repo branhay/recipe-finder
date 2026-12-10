@@ -1,0 +1,46 @@
+<!DOCTYPE html>
+<html lang="en" xmlns:th="http://www.thymeleaf.org">
+<head th:replace="~{fragments/layout :: head('Find recipes by ingredient')}"></head>
+<body>
+<header th:replace="~{fragments/layout :: navbar}"></header>
+<div th:replace="~{fragments/layout :: flash}"></div>
+
+<main>
+    <section class="hero">
+        <div class="container">
+            <h1>What's in your kitchen?</h1>
+            <p class="lead">Enter the ingredients you have and we'll find recipes you can make, ranked by how few extra things you need.</p>
+            <form th:replace="~{fragments/layout :: searchForm('', null, false)}"></form>
+
+            <div class="quick-add" th:if="${!#lists.isEmpty(popularIngredients)}">
+                <span class="muted">Popular:</span>
+                <button type="button" class="chip chip-add" th:each="name : ${popularIngredients}"
+                        th:text="'+ ' + ${name}" th:attr="data-add-ingredient=${name}">+ egg</button>
+            </div>
+        </div>
+    </section>
+
+    <section class="container" th:if="${recentSearches != null and !#lists.isEmpty(recentSearches)}">
+        <h2>Your recent searches</h2>
+        <div class="recent-list">
+            <a class="recent" th:each="h : ${recentSearches}"
+               th:href="@{/search(ingredients=${h.ingredients}, category=${h.category})}">
+                <span th:text="${h.ingredients}">egg, tomato</span>
+                <span class="tag" th:if="${h.category}" th:text="${h.category.label}">Breakfast</span>
+            </a>
+        </div>
+    </section>
+
+    <section class="container">
+        <h2>Latest recipes</h2>
+        <div class="grid">
+            <th:block th:each="r : ${newestRecipes}">
+                <article th:replace="~{fragments/layout :: recipeCard(${r})}"></article>
+            </th:block>
+        </div>
+    </section>
+</main>
+
+<footer th:replace="~{fragments/layout :: footer}"></footer>
+</body>
+</html>
